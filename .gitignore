@@ -1,0 +1,4 @@
+*.command
+.DS_Store
+*.webloc
+_*
