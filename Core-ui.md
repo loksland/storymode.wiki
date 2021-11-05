@@ -30,10 +30,20 @@ const ico = Sprite.fromTx('home.psd/icon');
 
 Supported display objects:
 - *Sprite* - `layer` in PSD. (`.img` is assumed)
+  - Use `layer.div(white)` for a Sprite with the built in *PIXI.Texture.White*
+  - Use `layer.div(empty)` for a Sprite with the built in *PIXI.Texture.Empty*
+  - Use `layer.div(clone:other_layer)` for a Sprite with another Sprite's texture  
 - *Container* - `layer.div` in PSD.
 - *Text* - `layer.tf` in PSD. 
 - *Btn* - `layer.btn` in PSD. 
 - *Graphics* - `layer.rect` in PSD. 
+
+### AnimatedSprite.fromTx(txPath)
+
+Optionally load an animation registered in associated spritesheet with given basename (no trailing '_[0-9]+').
+
+- The texture info / layout from the first frame will be used. 
+- Ensure `auto-detect animations` is enabled in the Texture Packer file settings. Note that `ui.addArt()` will not detect animations.
 
 ### ui.addArt(txNameGlobA, txNameGlobB, ...)
 
@@ -92,4 +102,7 @@ ui.registerFonts({
 });
 ```
 
+### regiserSpritesheetPath(path)
 
+Optionally set path to spritesheet files (`.tps`), include trailing slash. Default is `img/`. 
+ 

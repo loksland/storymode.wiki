@@ -10,21 +10,27 @@ https://brm.io/matter-js/
 <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.17.1/matter.min.js" integrity="sha512-3CP+e7z5ieYYTIyvRvV3eGVYR67yXg5V2mWfg8pEJJd2mlh8tG/cnDv5scTmRztEYHTksBlpPOmxFOiMtHfZdQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 ```
 
+## Overview 
+
+- For better results `PIXI` display objects are to sync to `matter.js` bodies, rather than the other way around.
+
 ## physics.JRender Class
 
 - Is the primary class for handling translation of `matter.js` coord space to Pixi coord space.
-- Manages inter positional syncing of display object & physics body pairs via `JLink` class instances
+- Manages inter positional syncing of display object & physics body pairs via `JSyncLink` class instances
 - It is handed to the `JRunner` instance for queuing rendering
 
 ### Properties 
 
-**jrender.mouseElement** Returns the appropriate HMTL element to supply to the constuctor of the `matter.js` Mouse.
+**jrender.mouseElement** Returns the appropriate HMTL element to supply to the constructor of the `matter.js` Mouse.
 
 Example:
 ```js
 this.mouse = Mouse.create(this.jrender.mouseElement);
 ```
+**jrender.valueModifiers** (object, default=`{x:0.0, y:0.0}`) Optionally set (or animate) `x` and `y` offsets for any link syncing calculations. These values are in the `matter.js` coordinate system.
 
+**jrender.links** (object) Get access to any previously added sync links through this object. Eg `jrender.links.my_link_label`;
 
 ### Methods
 
@@ -40,31 +46,24 @@ const {..., physics} = require(`storymode`);
 this.jrender = new physics.JRender({ptsPerMeterFactor:0.5});
 ```
 
-**jrender.addRect(displayObject, options)** 
-
-Creates a `matter.js` rect physics body based on supplied display object.
-
-- *displayObject* (displayObject) any art defined Container or Sprite instance.
-  - Supplied display objects must have unique names or an error will be thrown
-  - Only display objects with center registration are supported
-- *options* (object, options) `matter.js` body options. Eg. `friction`, `restitution` etc.
-  - Property reference: https://brm.io/matter-js/docs/classes/Body.html#properties
-
-Returns:
-- *body* (Matter.Body) matter.js body object instance that was created.
-
-**jrender.addCircle(displayObject, options)** 
-
-Same as `addRect()` method though creates a circle physics body.
-
-**jrender.linkFor(ref)** 
-
-Returns the `JLink` associated for the supplied reference.
-
-- *ref* (multiple) can be a string of the display object name or `matter.js` physics body label, a `matter.js` physics body instance or a PIXI display object.
-  
-Returns:
-- *jlink* link instance if found, otherwise will return `null`
+**jrender.addSyncLink(label, from, to, syncProps = null, valueModifiers = null)** 
+- *label* (string) a unique string with which to reference the link
+- *from* (body) a `matter.js` physics body that would lead the sync
+- *to* (display object) a `PIXI` display object to follow the `from` body.
+- **syncProps** (object) allows custom control over what properties are synced.
+  - If all syncProps are false, the remaining are assumed true
+  - If any sync props are true, the remaining are assumed false.
+  - `x` (float)
+  - `y` (float)
+  - `rotation` (boolean)
+  - `scale` (float)
+- **valueModifiers** (object) these will be applied to the property sync and can be animated. 
+  - The values are in `matter.js` meters
+  - The rotation is in degrees.
+  - `x` (float, default=0.0)
+  - `y` (float, default=0.0)
+  - `rotation` (float, default=0.0)
+  - `scale` (float, default=0.0)
 
 **jrender.adjustMouseToStage(mouse)**
 
@@ -99,28 +98,58 @@ dispose(){
 }
 ```
 
-## physics.JLink Class
+### Utility Methods
+
+**dispoToBodyDef(dispo)** Convert PIXI display object to a `matter.js` body definition. 
+Returns:
+- *bodyDef* (object) A object with `cx`,`cy`,`width`,`height` properties in physics engine coords with which to create a `matter.js` body
+
+**txInfoToBodyDef(txInfo)** Convert `storymode` `txInfo` (or string `txPath`) to a `matter.js` body definition. 
+Returns:
+- *bodyDef* (object) A object with `cx`,`cy`,`width`,`height` properties in physics engine coords with which to create a `matter.js` body
+
+**rectToBodyDef(rect)** Convert PIXI rect in screen coords to a `matter.js` body definition. 
+Returns:
+- *bodyDef* (object) A object with `cx`,`cy`,`width`,`height` properties in physics engine coords with which to create a `matter.js` body
+
+**jrender.artPtsToPhysMtrs(artPts)** Converts PSD art pts measurement to the physics engine coordinate space meters.
+
+**jrender.physMtrsToArtPts(physMtrs)** Converts physics engine coordinate space meters measurement to PSD art pts.
+
+**jrender.screenXToPhysMtrs(screenX)** Covert screen x pt position to physics engine coordinate space meters.
+
+**jrender.screenYToPhysMtrs(screenY)** Covert screen y pt position to physics engine coordinate space meters.
+
+**jrender.screenPtsToPhysMtrs(screenPts)** Covert screen pts (css) measurement to physics engine coordinate space meters.
+
+**jrender.physMtrsToScreenPts(physMtrs)** Covert physics engine coordinate space meters measurement to screen pts (css).
+
+## physics.JSyncLink Class
 
 Created and stored in the `JRender` Class. Represents a relationship between a display object and a `matter.js` physics body. 
 
 Example:
 ```js 
-this.jrender.linkFor('ball_0').autoSync = false;
-this.jrender.linkFor('ball_0').body.isStatic = true;
-this.art.ball_0.x = 100.0;
-this.jrender.linkFor('ball_0').syncToDispo();
+this.jrender.link.ball_0.autoSync = false;
+this.jrender.link.ball_0.from.isStatic = true;
 ````
 
 ### Properties 
-- **autoSync** (boolean, default true) whether the runner will update the  
+- **syncEnabled** (boolean, default=`true`) whether the runner will update the  
   display object to match to the `matter.js` physics body every frame.
+- **from** (body) a `matter.js` physics body that would lead the sync
+- **to** (display object) a `PIXI` display object to follow the `from` body.
 - **syncProps** (object) allows custom control over what properties are synced.
-  - `x` (boolean, default=true)
-  - `y` (boolean, default=true)
-  - `rotation` (boolean, default=true)
-- **body** the associated `matter.js` physics body. 
-- **dispo** the associated Pixi display object.
-  
+  - `x` (float)
+  - `y` (float)
+  - `rotation` (boolean)
+  - `scale` (float)
+- **valueModifiers** (object) these will be applied to the property sync and can be animated. 
+  - `x` (float)
+  - `y` (float)
+  - `rotation` (boolean)
+  - `scale` (float)
+
 ### Methods
 
 **physics.JLink.syncToBody()**
@@ -142,7 +171,7 @@ Updates the `matter.js` physics body to match to the display object based on `sy
 
 ### Methods
 
-**jrender.constructor(engine,jrender,onRender,options)** 
+**jrunner.constructor(engine,jrender,onRender,options)** 
 
 - *engine* (Matter.Engine) `matter.js` engine instance 
 - *jrender* (physics.JRender) `JRender` class instance
@@ -160,7 +189,7 @@ this.jrender = new physics.JRender({ptsPerMeterFactor:0.5});
 this.jrunner = new physics.JRunner(this.engine, this.jrender, this.onRender.bind(this), {fixedTimestep: false});
 ```
 
-**jrender.resumeTick()**, **jrender.pauseTick()**
+**jrunner.resumeTick()**, **jrunner.pauseTick()**
 
 Controls the ticker that is fired every frame.
 
@@ -176,11 +205,11 @@ onDidExit(fromModal){
 }
 ```
 
-**jrender.tick()** 
+**jrunner.tick()** 
 
 Manually causes the runner to re-render.
 
-**jrender.dispose()** 
+**jrunner.dispose()** 
 
 This method needs to be called to clean up references.
 
@@ -217,12 +246,35 @@ didLoad(ev){
 }
 ```
 
-## Methods
+### Methods
 
-### constuctor(mouse, callback)
+**constuctor(mouse, callback)**
 
 - *mouse* (Matter.Mouse, optional) `matter.js` mouse instance
 - *options* (object, optional) the configuration object.
   - *lineThickness* (float, option, default=3.0) the line style stroke width the wireframe will be drawn with.
   - *ptsPerMeterFactor* (float, optional, default=1.0) adjust the relationship between art points and `matter.js` units. Should be the same as the `JRender` instance value.
+  
+## physics.jgsap Class Instance 
 
+This class acts as a proxy for `gsap` to animate basic properties of `matter.js` bodies and composites. 
+
+Example:
+``` js
+physics.jgsap.to(this.box, 2.0, {scale:0.5, x:this.jrender.screenXToPhysMtrs(this.art.ball_3.x),y:this.jrender.screenYToPhysMtrs(this.art.ball_3.y), rotation:180.0, ease:Back.easeInOut, yoyo:true, repeat:-1});
+```
+
+### Methods
+
+**from(target, ...)**, **to(target, ...)**, **fromTo(target, ...)** proxies for the `gsap` animation calls, with the same arguments.
+- *target* (Matter.body|Matter.composite) `matter.js` body or composite to animate. 
+- Supported properties:
+  - *x*,*y* coords in `matter.js` coord meters 
+  - *rotation* rotation in degrees
+    - *_rotationOrigin* (vector, default={x:0.0,y:0.0}) set the rotation origin for the composite animations.
+  - *scale* scale in proportion to the starting scale of the `matter.js` body
+    - *_scaleOrigin* (vector, default={x:0.0,y:0.0}) set the scale origin for composite animations.
+- Note: the values for composite animations are always assumed to be relative 
+**killAll()** removes all animations and delayed calls.
+**killTweensOf(Matter.body|Matter.composite)** removes all tween information associated with given `matter.js` object.
+    

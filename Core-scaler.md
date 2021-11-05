@@ -25,7 +25,7 @@ Configures how layouts will be translated to the screen.
   - *matchProjScale* (string) projection slug to match the scale of other projection before applying own limits 
   - *minDensity* (float) limits up scaling. Eg. 1.0 will scale no larger than SD on retina.
   - *pinToProj* (string) projection slug to be used for positioning
-  - *minScale* (float) minimum scale. `1.0` will match PSD.
+  - *minScale* (float) minimum scale. `1.0` will match PSD (accounting for retina).
   - *maxScale* (float) maximum scale. 
   
 Example:
@@ -51,13 +51,16 @@ scaler.configureArtboard(artboardDims, artboardScaleFactor, artboardProjectionPa
 
 ## Properties 
 
-### scaleFactor, uiScaleFactor
-Float values representing `default` and `ui` projection scale factors.
+### scale (alias for scaler.proj.default.scale)
+Float values representing `default` projection scale factors.
 These properties are used to convert from PSD pts to layout pts.
 Eg. 
 ```js
-let tenPt = scaler.scaleFactor * 10.0*0.5; // Convert 10px in a retina PSD to screen points
+let tenPt = scaler.scale * 10.0*0.5; // Convert 10px in a retina PSD to screen points
 ```
+### scaleUI (alias for scaler.proj.ui.scale)
+Float values representing `ui` projection scale factors.
+
 ## Events 
 
 - The scaler will fire resize events when stage dimensions change. 
